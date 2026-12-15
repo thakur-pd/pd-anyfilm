@@ -1,0 +1,78 @@
+name: Build Pd AnyFilm APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Test, Build & Verify Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android 36 SDK & Build Tools
+        run: |
+          yes | sdkmanager "platforms;android-36" "build-tools;36.0.0" \
+            || sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Run Unit Tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Restore or create persistent signing keystore
+        id: keystore
+        uses: actions/cache@v4
+        with:
+          path: keystore.jks
+          key: pd-anyfilm-signing-keystore-v1
+
+      - name: Generate signing keystore if not cached
+        if: steps.keystore.outputs.cache-hit != 'true'
+        run: |
+          keytool -genkeypair -v -keystore keystore.jks \
+            -alias pdanyfilm -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass pdanyfilmrelease -keypass pdanyfilmrelease \
+            -dname "CN=Pd AnyFilm, OU=PD Bhai, O=Pd AnyFilm, L=IN, S=IN, C=IN"
+
+      - name: Build Signed Release APK
+        env:
+          STORE_PASSWORD: pdanyfilmrelease
+          KEY_ALIAS: pdanyfilm
+          KEY_PASSWORD: pdanyfilmrelease
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Verify APK alignment, V1+V2+V3 signature & manifest metadata
+        run: |
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          echo "Inspecting APK: $APK"
+          mkdir -p dist
+          cp "$APK" dist/Pd-AnyFilm-v1.0.0.apk
+          "$BUILD_TOOLS/zipalign" -c -v 4 dist/Pd-AnyFilm-v1.0.0.apk | tail -n 5
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/Pd-AnyFilm-v1.0.0.apk
+          "$BUILD_TOOLS/aapt2" dump badging dist/Pd-AnyFilm-v1.0.0.apk | grep -E "package:|application-label:|launchable-activity:|uses-feature"
+
+      - name: Upload Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pd-AnyFilm-Release-APK
+          path: dist/Pd-AnyFilm-v1.0.0.apk
