@@ -18,8 +18,21 @@ android {
     applicationId = "com.pd.anyfilm"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = 2
+    versionName = "1.1.0"
+  }
+
+  flavorDimensions += "device"
+  productFlavors {
+    create("mobile") {
+      dimension = "device"
+      buildConfigField("boolean", "IS_TV", "false")
+    }
+    create("tv") {
+      dimension = "device"
+      versionNameSuffix = "-TV"
+      buildConfigField("boolean", "IS_TV", "true")
+    }
   }
 
   val keystorePropertiesFile = rootProject.file("key.properties")

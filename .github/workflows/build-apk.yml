@@ -1,13 +1,16 @@
-name: Build Pd AnyFilm APK
+name: Build Pd AnyFilm Mobile & TV APKs
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
-    name: Test, Build & Verify Release APK
+    name: Test, Build & Release Mobile + TV APKs
     runs-on: ubuntu-latest
 
     steps:
@@ -34,7 +37,7 @@ jobs:
       - name: Run Unit Tests
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --no-daemon
+          ./gradlew testMobileDebugUnitTest testTvDebugUnitTest --no-daemon
 
       - name: Restore or create persistent signing keystore
         id: keystore
@@ -51,28 +54,41 @@ jobs:
             -storepass pdanyfilmrelease -keypass pdanyfilmrelease \
             -dname "CN=Pd AnyFilm, OU=PD Bhai, O=Pd AnyFilm, L=IN, S=IN, C=IN"
 
-      - name: Build Signed Release APK
+      - name: Build Signed Mobile & TV Release APKs
         env:
           STORE_PASSWORD: pdanyfilmrelease
           KEY_ALIAS: pdanyfilm
           KEY_PASSWORD: pdanyfilmrelease
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleMobileRelease assembleTvRelease --no-daemon --stacktrace
 
-      - name: Verify APK alignment, V1+V2+V3 signature & manifest metadata
+      - name: Verify Mobile & TV APKs
         run: |
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          echo "Inspecting APK: $APK"
+          MOBILE_APK=$(find app/build/outputs/apk/mobile/release -name "*.apk" | head -n 1)
+          TV_APK=$(find app/build/outputs/apk/tv/release -name "*.apk" | head -n 1)
           mkdir -p dist
-          cp "$APK" dist/Pd-AnyFilm-v1.0.0.apk
-          "$BUILD_TOOLS/zipalign" -c -v 4 dist/Pd-AnyFilm-v1.0.0.apk | tail -n 5
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/Pd-AnyFilm-v1.0.0.apk
-          "$BUILD_TOOLS/aapt2" dump badging dist/Pd-AnyFilm-v1.0.0.apk | grep -E "package:|application-label:|launchable-activity:|uses-feature"
+          cp "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.0.apk
+          cp "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.0.apk
+          for F in dist/Pd-AnyFilm-v1.1.0.apk dist/Pd-AnyFilm-TV-v1.1.0.apk; do
+            echo "Verifying $F"
+            "$BUILD_TOOLS/zipalign" -c -v 4 "$F" | tail -n 3
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$F"
+            "$BUILD_TOOLS/aapt2" dump badging "$F" | grep -E "package:|application-label:|launchable-activity:"
+          done
 
-      - name: Upload Signed Release APK
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Pd-AnyFilm-Release-APK
-          path: dist/Pd-AnyFilm-v1.0.0.apk
+          name: Pd-AnyFilm-Mobile-And-TV-APKs
+          path: dist/*.apk
+
+      - name: Publish GitHub Release v1.1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.1.0 --yes 2>/dev/null || true
+          gh release create v1.1.0 dist/Pd-AnyFilm-v1.1.0.apk dist/Pd-AnyFilm-TV-v1.1.0.apk \
+            --title "Pd AnyFilm v1.1.0 (Mobile + Android TV)" \
+            --notes "Pd AnyFilm Mobile + Dedicated Android TV D-Pad Edition. Made by PD Bhai."

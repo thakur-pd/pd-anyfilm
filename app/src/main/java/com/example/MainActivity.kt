@@ -41,6 +41,10 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        if (BuildConfig.IS_TV) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+
         AppNotificationHelper.ensureChannels(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !AppNotificationHelper.hasNotificationPermission(this)

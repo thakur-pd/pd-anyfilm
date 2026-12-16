@@ -218,6 +218,7 @@ fun MovieGridItem(
 ) {
     Column(
         modifier = modifier
+            .tvFocusable(cornerRadius = 8.dp)
             .clickable { onClick() }
     ) {
         Box(

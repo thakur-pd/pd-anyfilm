@@ -47,6 +47,7 @@ import com.example.data.model.CategorySection
 import com.example.data.model.MovieSubject
 import com.example.ui.components.DashboardShimmerScreen
 import com.example.ui.components.MovieGridItem
+import com.example.ui.components.tvFocusable
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.MovieViewModel
 import kotlinx.coroutines.Dispatchers
@@ -272,7 +273,8 @@ fun HomeScreen(viewModel: MovieViewModel) {
                                             onClick = { viewModel.selectSubject(heroMovie) },
                                             colors = ButtonDefaults.buttonColors(containerColor = CinematicRed),
                                             shape = RoundedCornerShape(24.dp),
-                                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                                            modifier = Modifier.tvFocusable(cornerRadius = 24.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Filled.PlayArrow,
@@ -296,7 +298,8 @@ fun HomeScreen(viewModel: MovieViewModel) {
                                                 containerColor = Color.White.copy(alpha = 0.12f),
                                                 contentColor = Color.White
                                             ),
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                            modifier = Modifier.tvFocusable(cornerRadius = 24.dp)
                                         ) {
                                             Icon(
                                                 imageVector = if (isFav) Icons.Filled.Check else Icons.Filled.Add,
@@ -555,6 +558,7 @@ fun OttPlatformRow(
                     color = Color.Transparent,
                     modifier = Modifier
                         .size(56.dp)
+                        .tvFocusable(cornerRadius = 14.dp)
                         .clip(RoundedCornerShape(14.dp))
                 ) {
                     Image(

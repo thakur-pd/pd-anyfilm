@@ -945,10 +945,22 @@ fun MainContent(viewModel: MovieViewModel) {
         }
     }
 
+    val isTvMode = com.example.ui.components.rememberTvMode()
+    val showNavBar = viewModel.playInfo == null && viewModel.playingDownloadedFile == null && !viewModel.isLiveTvPlaying
+
     Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            bottomBar = {
-                if (viewModel.playInfo == null && viewModel.playingDownloadedFile == null && !viewModel.isLiveTvPlaying) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (isTvMode && showNavBar) {
+                com.example.ui.components.TvSidebarRail(
+                    activeTab = activeTab,
+                    isForceUpdateActive = isForceUpdateActive,
+                    onSelectTab = { activeTab = it }
+                )
+            }
+            Scaffold(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                bottomBar = {
+                    if (!isTvMode && showNavBar) {
                     NavigationBar(
                         containerColor = Color(0xEB08080C),
                         tonalElevation = 8.dp
@@ -1063,6 +1075,7 @@ fun MainContent(viewModel: MovieViewModel) {
                     )
                 }
             }
+        }
         }
 
 
