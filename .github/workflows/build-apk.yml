@@ -70,10 +70,10 @@ jobs:
           TV_APK=$(find app/build/outputs/apk/tv/release -name "*.apk" | head -n 1)
           mkdir -p dist
 
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.4.apk
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.4.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.5.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.5.apk
 
-          for F in dist/Pd-AnyFilm-v1.1.4.apk dist/Pd-AnyFilm-TV-v1.1.4.apk; do
+          for F in dist/Pd-AnyFilm-v1.1.5.apk dist/Pd-AnyFilm-TV-v1.1.5.apk; do
             "$BUILD_TOOLS/apksigner" sign \
               --ks keystore.jks \
               --ks-key-alias pdanyfilm \
@@ -96,11 +96,11 @@ jobs:
           name: Pd-AnyFilm-Mobile-And-TV-APKs
           path: dist/*.apk
 
-      - name: Publish GitHub Release v1.1.4
+      - name: Publish GitHub Release v1.1.5
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete v1.1.4 --yes 2>/dev/null || true
-          gh release create v1.1.4 dist/Pd-AnyFilm-v1.1.4.apk dist/Pd-AnyFilm-TV-v1.1.4.apk \
-            --title "Pd AnyFilm v1.1.4 (Smart TV Android 5.1.1 Launch Crash Fix)" \
-            --notes "Fixed Android 5.1.1 (API 22) TV launch crash (SecurityGuard skip on TV, Cast Throwable guard, PendingIntent/Notificationcompat guards, hardware bitmap API check, WorkManager guard) + built-in CrashReportActivity."
+          gh release delete v1.1.5 --yes 2>/dev/null || true
+          gh release create v1.1.5 dist/Pd-AnyFilm-v1.1.5.apk dist/Pd-AnyFilm-TV-v1.1.5.apk \
+            --title "Pd AnyFilm v1.1.5 (Core Library Desugaring Fix for Android 5.0/5.1.1 TV)" \
+            --notes "Enabled coreLibraryDesugaring (desugar_jdk_libs_nio 2.1.5) and replaced ConcurrentHashMap.computeIfAbsent so java.util.function.Function NoClassDefFoundError on Android 5.0/5.1.1 (API 21-22) is completely fixed."

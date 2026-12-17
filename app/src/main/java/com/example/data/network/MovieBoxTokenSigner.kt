@@ -486,7 +486,7 @@ class MovieBoxTokenSigner(
     fun bootstrapGuestToken(targetRegion: String = "") {
         val prefs = context.getSharedPreferences("moviebox_prefs", Context.MODE_PRIVATE)
         val region = if (targetRegion.isNotEmpty()) targetRegion.uppercase() else (prefs.getString("custom_local_iso", "")?.takeIf { it.isNotEmpty() }?.uppercase() ?: "IN")
-        val lock = tokenLocks.computeIfAbsent(region) { Any() }
+        val lock = synchronized(tokenLocks) { tokenLocks.getOrPut(region) { Any() } }
 
         synchronized(lock) {
             val existing = regionalGuestTokens[region] ?: prefs.getString("visitor_token_$region", null)
