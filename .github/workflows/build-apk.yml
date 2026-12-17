@@ -79,14 +79,14 @@ jobs:
               --ks-key-alias pdanyfilm \
               --ks-pass pass:pdanyfilmrelease \
               --key-pass pass:pdanyfilmrelease \
-              --min-sdk-version 21 \
+              --min-sdk-version 23 \
               --v1-signing-enabled true \
               --v2-signing-enabled true \
               --v3-signing-enabled true \
               "$F"
             echo "Verifying $F"
             "$BUILD_TOOLS/zipalign" -c -v 4 "$F" | tail -n 3
-            "$BUILD_TOOLS/apksigner" verify --min-sdk-version 21 --verbose --print-certs "$F"
+            "$BUILD_TOOLS/apksigner" verify --min-sdk-version 23 --verbose --print-certs "$F"
             "$BUILD_TOOLS/aapt2" dump badging "$F" | grep -E "package:|sdkVersion:|targetSdkVersion:|application-label:|launchable-activity:"
           done
 
@@ -103,4 +103,4 @@ jobs:
           gh release delete v1.1.1 --yes 2>/dev/null || true
           gh release create v1.1.1 dist/Pd-AnyFilm-v1.1.1.apk dist/Pd-AnyFilm-TV-v1.1.1.apk \
             --title "Pd AnyFilm v1.1.1 (Universal TV + Mobile Fix)" \
-            --notes "Fixed Smart TV Parse Error: minSdk 21 (Android 5.0+) + explicit V1+V2+V3 signing for all Android TV boxes and Smart TVs."
+            --notes "Fixed Smart TV Parse Error: minSdk 23 (Android 6.0+) + explicit V1+V2+V3 signing for Smart TVs and Android TV boxes."

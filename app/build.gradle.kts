@@ -16,10 +16,16 @@ android {
 
   defaultConfig {
     applicationId = "com.pd.anyfilm"
-    minSdk = 21
+    minSdk = 23
     targetSdk = 36
     versionCode = 3
     versionName = "1.1.1"
+  }
+
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
   }
 
   flavorDimensions += "device"
