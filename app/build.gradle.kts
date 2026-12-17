@@ -18,8 +18,8 @@ android {
     applicationId = "com.pd.anyfilm"
     minSdk = 23
     targetSdk = 36
-    versionCode = 3
-    versionName = "1.1.1"
+    versionCode = 4
+    versionName = "1.1.2"
   }
 
   packaging {
@@ -57,7 +57,7 @@ android {
         keyPassword = System.getenv("KEY_PASSWORD") ?: "pdanyfilmrelease"
         enableV1Signing = true
         enableV2Signing = true
-        enableV3Signing = true
+        enableV3Signing = false
       } else if (keystorePropertiesFile.exists()) {
         val keyStorePath = keystoreProperties.getProperty("storeFile") ?: "release-key.jks"
         val resolvedFile = File(keyStorePath)
@@ -67,7 +67,7 @@ android {
         keyPassword = keystoreProperties.getProperty("keyPassword")
         enableV1Signing = true
         enableV2Signing = true
-        enableV3Signing = true
+        enableV3Signing = false
       }
     }
     create("debugConfig") {
