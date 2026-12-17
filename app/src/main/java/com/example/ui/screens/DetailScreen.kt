@@ -114,8 +114,16 @@ fun DetailScreen(viewModel: MovieViewModel) {
                             .data(optimalBackdropUrl)
                             .memoryCacheKey(optimalBackdropUrl)
                             .diskCacheKey(optimalBackdropUrl)
-                            .precision(coil.size.Precision.EXACT)
-                            .crossfade(true)
+                            .apply {
+                                if (com.example.BuildConfig.IS_TV) {
+                                    size(960, 540)
+                                    precision(coil.size.Precision.INEXACT)
+                                    allowRgb565(true)
+                                } else {
+                                    precision(coil.size.Precision.EXACT)
+                                    crossfade(true)
+                                }
+                            }
                             .build(),
                         contentDescription = subject.name,
                         contentScale = ContentScale.Crop,

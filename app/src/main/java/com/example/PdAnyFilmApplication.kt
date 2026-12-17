@@ -17,6 +17,27 @@ class PdAnyFilmApplication : Application() {
         installCrashHandler(this)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            trimImageCaches()
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        trimImageCaches()
+    }
+
+    private fun trimImageCaches() {
+        try {
+            coil.Coil.imageLoader(this).memoryCache?.clear()
+        } catch (_: Throwable) {}
+        try {
+            com.example.util.ImageOptimizer.clearCache()
+        } catch (_: Throwable) {}
+    }
+
     companion object {
         @Volatile
         private var installed = false
@@ -28,6 +49,14 @@ class PdAnyFilmApplication : Application() {
                 val previous = Thread.getDefaultUncaughtExceptionHandler()
                 val appContext = context.applicationContext ?: context
                 Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+                    // Android 5.x-7.x FinalizerWatchdogDaemon can throw TimeoutException during heavy GC;
+                    // log and ignore it instead of killing an otherwise responsive app.
+                    if (thread.name == "FinalizerWatchdogDaemon" &&
+                        throwable is java.util.concurrent.TimeoutException
+                    ) {
+                        Log.w("PdAnyFilmApp", "Ignoring FinalizerWatchdogDaemon timeout", throwable)
+                        return@setDefaultUncaughtExceptionHandler
+                    }
                     try {
                         val stackTrace = Log.getStackTraceString(throwable)
                         val crashIntent = Intent(appContext, CrashReportActivity::class.java).apply {

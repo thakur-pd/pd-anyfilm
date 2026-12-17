@@ -174,8 +174,16 @@ fun HomeScreen(viewModel: MovieViewModel) {
                                 AsyncImage(
                                     model = coil.request.ImageRequest.Builder(LocalContext.current)
                                         .data(optimalHeroUrl)
-                                        .precision(coil.size.Precision.EXACT)
-                                        .crossfade(true)
+                                        .apply {
+                                            if (com.example.BuildConfig.IS_TV) {
+                                                size(960, 540)
+                                                precision(coil.size.Precision.INEXACT)
+                                                allowRgb565(true)
+                                            } else {
+                                                precision(coil.size.Precision.EXACT)
+                                                crossfade(true)
+                                            }
+                                        }
                                         .build(),
                                     contentDescription = heroMovie.name,
                                     placeholder = heroPlaceholder,

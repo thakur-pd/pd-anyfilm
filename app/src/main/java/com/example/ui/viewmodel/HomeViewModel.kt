@@ -301,29 +301,31 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     _categorySections.value = sections
                 }
 
-                val app = getApplication<Application>()
-                val imgLoader = coil.Coil.imageLoader(app)
-                (trending.take(15) + categories.take(20)).forEach { item ->
-                    if (item.poster.isNotEmpty()) {
-                        val optimalUrl = com.example.util.ImageOptimizer.getOptimalUrl(item.poster, 360)
-                        val req = coil.request.ImageRequest.Builder(app)
-                            .data(optimalUrl)
-                            .memoryCacheKey(optimalUrl)
-                            .diskCacheKey(optimalUrl)
-                            .size(width = 330, height = 480)
-                            .precision(coil.size.Precision.INEXACT)
-                            .build()
-                        imgLoader.enqueue(req)
+                if (!com.example.BuildConfig.IS_TV) {
+                    val app = getApplication<Application>()
+                    val imgLoader = coil.Coil.imageLoader(app)
+                    (trending.take(15) + categories.take(20)).forEach { item ->
+                        if (item.poster.isNotEmpty()) {
+                            val optimalUrl = com.example.util.ImageOptimizer.getOptimalUrl(item.poster, 360)
+                            val req = coil.request.ImageRequest.Builder(app)
+                                .data(optimalUrl)
+                                .memoryCacheKey(optimalUrl)
+                                .diskCacheKey(optimalUrl)
+                                .size(width = 330, height = 480)
+                                .precision(coil.size.Precision.INEXACT)
+                                .build()
+                            imgLoader.enqueue(req)
+                        }
                     }
-                }
 
-                launch {
-                    delay(3000)
-                    _activeCategories.value.filter { it.first != selectedCategoryTab }.forEach { cat ->
-                        try {
-                            val catData = repository.getCategoryList(cat.first, 1, 30)
-                            categoryCache["${currentProviderKey}_${cat.first}"] = catData
-                        } catch (_: Exception) {}
+                    launch {
+                        delay(3000)
+                        _activeCategories.value.filter { it.first != selectedCategoryTab }.forEach { cat ->
+                            try {
+                                val catData = repository.getCategoryList(cat.first, 1, 30)
+                                categoryCache["${currentProviderKey}_${cat.first}"] = catData
+                            } catch (_: Exception) {}
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -372,21 +374,23 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     categorySectionsCache["${currentProviderKey}_$categoryId"] = sections
                     _categorySections.value = sections
                 }
-                val app = getApplication<Application>()
-                val imgLoader = coil.Coil.imageLoader(app)
-                categories.take(24).forEach { item ->
-                    launch { repository.getDetail(item.id) }
-                    if (item.poster.isNotEmpty()) {
-                        launch(Dispatchers.IO) {
-                            val optimalUrl = com.example.util.ImageOptimizer.getOptimalUrl(item.poster, 360)
-                            val request = coil.request.ImageRequest.Builder(app)
-                                .data(optimalUrl)
-                                .memoryCacheKey(optimalUrl)
-                                .diskCacheKey(optimalUrl)
-                                .size(width = 330, height = 480)
-                                .precision(coil.size.Precision.INEXACT)
-                                .build()
-                            imgLoader.enqueue(request)
+                if (!com.example.BuildConfig.IS_TV) {
+                    val app = getApplication<Application>()
+                    val imgLoader = coil.Coil.imageLoader(app)
+                    categories.take(24).forEach { item ->
+                        launch { repository.getDetail(item.id) }
+                        if (item.poster.isNotEmpty()) {
+                            launch(Dispatchers.IO) {
+                                val optimalUrl = com.example.util.ImageOptimizer.getOptimalUrl(item.poster, 360)
+                                val request = coil.request.ImageRequest.Builder(app)
+                                    .data(optimalUrl)
+                                    .memoryCacheKey(optimalUrl)
+                                    .diskCacheKey(optimalUrl)
+                                    .size(width = 330, height = 480)
+                                    .precision(coil.size.Precision.INEXACT)
+                                    .build()
+                                imgLoader.enqueue(request)
+                            }
                         }
                     }
                 }

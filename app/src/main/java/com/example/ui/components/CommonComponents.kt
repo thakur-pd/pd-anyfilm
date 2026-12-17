@@ -243,8 +243,12 @@ fun MovieGridItem(
                     .data(optimalPosterUrl)
                     .memoryCacheKey(optimalPosterUrl)
                     .diskCacheKey(optimalPosterUrl)
-                    .size(width = 330, height = 480)
+                    .size(
+                        width = if (com.example.BuildConfig.IS_TV) 240 else 330,
+                        height = if (com.example.BuildConfig.IS_TV) 340 else 480
+                    )
                     .precision(coil.size.Precision.INEXACT)
+                    .allowRgb565(true)
                     .crossfade(false)
                     .build(),
                 contentDescription = movie.name,

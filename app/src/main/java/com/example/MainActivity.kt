@@ -89,22 +89,38 @@ class MainActivity : AppCompatActivity() {
             MovieBoxLocalRouter.getInstance(applicationContext)
         } catch (_: Throwable) {}
 
+        val activityManager = try {
+            getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager
+        } catch (_: Throwable) {
+            null
+        }
+        val isLowRamDevice = BuildConfig.IS_TV ||
+            (activityManager?.isLowRamDevice == true) ||
+            ((activityManager?.memoryClass ?: 256) <= 128)
+
         val imageDispatcher = okhttp3.Dispatcher().apply {
-            maxRequests = 128
-            maxRequestsPerHost = 48
+            maxRequests = if (isLowRamDevice) 10 else 128
+            maxRequestsPerHost = if (isLowRamDevice) 4 else 48
         }
 
-        // Dedicated high-speed OkHttpClient for image/poster loading with parallel connection pool
+        val connectionPoolSize = if (isLowRamDevice) 8 else 64
+        val keepAliveMinutes = if (isLowRamDevice) 2L else 15L
+
+        // Dedicated OkHttpClient for image/poster loading (bounded concurrency on TV/low-RAM devices)
         val imageOkHttpClient = okhttp3.OkHttpClient.Builder()
             .dns(com.example.data.network.AppDohDns)
             .dispatcher(imageDispatcher)
-            .connectionPool(com.example.data.network.AppDohDns.registerConnectionPool(okhttp3.ConnectionPool(64, 15, java.util.concurrent.TimeUnit.MINUTES)))
+            .connectionPool(
+                com.example.data.network.AppDohDns.registerConnectionPool(
+                    okhttp3.ConnectionPool(connectionPoolSize, keepAliveMinutes, java.util.concurrent.TimeUnit.MINUTES)
+                )
+            )
             .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build()
 
-        // Configure high-performance Coil ImageLoader with instant Memory & Disk cache and SVG support
+        // Configure Coil ImageLoader with safe low-RAM / TV bounds to prevent OOM
         val imageLoader = coil.ImageLoader.Builder(applicationContext)
             .components {
                 add(coil.decode.SvgDecoder.Factory())
@@ -112,20 +128,25 @@ class MainActivity : AppCompatActivity() {
             .okHttpClient(imageOkHttpClient)
             .memoryCache {
                 coil.memory.MemoryCache.Builder(applicationContext)
-                    .maxSizePercent(0.35) // 35% app memory dedicated to instant poster display
-                    .strongReferencesEnabled(true)
+                    .maxSizePercent(if (isLowRamDevice) 0.10 else 0.35)
+                    .strongReferencesEnabled(!isLowRamDevice)
+                    .weakReferencesEnabled(true)
                     .build()
             }
             .diskCache {
                 coil.disk.DiskCache.Builder()
                     .directory(applicationContext.cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(250L * 1024 * 1024) // 250MB persistent fast disk cache
+                    .maxSizeBytes(if (isLowRamDevice) 40L * 1024 * 1024 else 250L * 1024 * 1024)
                     .build()
             }
             .respectCacheHeaders(false) // Cache posters aggressively regardless of remote headers
             .crossfade(false) // Instant 0ms transition for zero display lag
-            .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) // Direct GPU bitmaps only on API 26+
-            .allowRgb565(true) // Reduce memory footprint by 50% for 2x faster bitmap decode
+            .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isLowRamDevice)
+            .allowRgb565(true) // Reduce memory footprint by 50%
+            .bitmapConfig(
+                if (isLowRamDevice) android.graphics.Bitmap.Config.RGB_565
+                else android.graphics.Bitmap.Config.ARGB_8888
+            )
             .build()
         coil.Coil.setImageLoader(imageLoader)
 

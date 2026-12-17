@@ -24,7 +24,11 @@ object ImageOptimizer {
     private val BASE83_MAP = BASE83_CHARSET.mapIndexed { index, char -> char to index }.toMap()
 
     // In-memory cache for decoded BlurHash bitmaps (20x20 bitmaps take < 2KB each)
-    private val blurHashCache = LruCache<String, Bitmap>(150)
+    private val blurHashCache = LruCache<String, Bitmap>(if (com.example.BuildConfig.IS_TV) 40 else 150)
+
+    fun clearCache() {
+        blurHashCache.evictAll()
+    }
 
     /**
      * Transforms an original poster/cover URL into an edge-optimized WebP thumbnail
@@ -35,13 +39,19 @@ object ImageOptimizer {
     fun getOptimalUrl(originalUrl: String?, targetWidthPx: Int = 360): String {
         if (originalUrl.isNullOrBlank()) return ""
 
+        val effectiveWidth = if (com.example.BuildConfig.IS_TV) {
+            targetWidthPx.coerceAtMost(720)
+        } else {
+            targetWidthPx
+        }
+
         val trimmedUrl = originalUrl.trim()
 
         // 1. MovieBox Edge CDN (Alibaba Cloud OSS Image Service on aoneroom.com / pbcdn.aoneroom.com)
         if (trimmedUrl.contains("pbcdn.aoneroom.com") || trimmedUrl.contains("aoneroom.com")) {
             // Strip any existing x-oss-process parameter to avoid staying locked into low-res thumbnails
             val cleanUrl = trimmedUrl.replace(Regex("[?&]x-oss-process=image[^&]*"), "")
-            val bucketWidth = WIDTH_BUCKETS.firstOrNull { it >= targetWidthPx } ?: 1080
+            val bucketWidth = WIDTH_BUCKETS.firstOrNull { it >= effectiveWidth } ?: 1080
             val separator = if (cleanUrl.contains("?")) "&" else "?"
             return "$cleanUrl${separator}x-oss-process=image/resize,w_$bucketWidth/quality,q_90/format,webp"
         }
@@ -49,11 +59,11 @@ object ImageOptimizer {
         // 2. TMDB CDN Optimization (image.tmdb.org & www.themoviedb.org/t/p/...)
         if (trimmedUrl.contains("image.tmdb.org") || trimmedUrl.contains("themoviedb.org/t/p/")) {
             val tmdbSize = when {
-                targetWidthPx <= 185 -> "w185"
-                targetWidthPx <= 342 -> "w342"
-                targetWidthPx <= 500 -> "w500"
-                targetWidthPx <= 780 -> "w780"
-                targetWidthPx <= 1280 -> "w1280"
+                effectiveWidth <= 185 -> "w185"
+                effectiveWidth <= 342 -> "w342"
+                effectiveWidth <= 500 -> "w500"
+                effectiveWidth <= 780 -> "w780"
+                effectiveWidth <= 1280 -> "w1280"
                 else -> "original"
             }
             return trimmedUrl

@@ -1498,19 +1498,21 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val recs = repository.getDetailRec(subject.id)
                 detailRecommendations = recs
-                // Warm up recommendation poster images immediately like Vega
-                val app = getApplication<Application>()
-                val imgLoader = coil.Coil.imageLoader(app)
-                recs.take(10).forEach { recMovie ->
-                    if (recMovie.poster.isNotEmpty()) {
-                        val req = coil.request.ImageRequest.Builder(app)
-                            .data(recMovie.poster)
-                            .memoryCacheKey(recMovie.poster)
-                            .diskCacheKey(recMovie.poster)
-                            .size(width = 330, height = 480)
-                            .precision(coil.size.Precision.INEXACT)
-                            .build()
-                        imgLoader.enqueue(req)
+                // Warm up recommendation poster images on non-TV devices
+                if (!com.example.BuildConfig.IS_TV) {
+                    val app = getApplication<Application>()
+                    val imgLoader = coil.Coil.imageLoader(app)
+                    recs.take(10).forEach { recMovie ->
+                        if (recMovie.poster.isNotEmpty()) {
+                            val req = coil.request.ImageRequest.Builder(app)
+                                .data(recMovie.poster)
+                                .memoryCacheKey(recMovie.poster)
+                                .diskCacheKey(recMovie.poster)
+                                .size(width = 330, height = 480)
+                                .precision(coil.size.Precision.INEXACT)
+                                .build()
+                            imgLoader.enqueue(req)
+                        }
                     }
                 }
             } catch (e: Exception) {
