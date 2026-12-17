@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (viewModel.playInfo != null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && viewModel.playInfo != null) {
             val pipBuilder = android.app.PictureInPictureParams.Builder()
             val aspectRatio = android.util.Rational(16, 9)
             pipBuilder.setAspectRatio(aspectRatio)

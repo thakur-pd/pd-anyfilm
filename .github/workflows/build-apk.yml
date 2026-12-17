@@ -63,19 +63,31 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleMobileRelease assembleTvRelease --no-daemon --stacktrace
 
-      - name: Verify Mobile & TV APKs
+      - name: Zipalign, V1+V2+V3 Sign & Verify Mobile & TV APKs
         run: |
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           MOBILE_APK=$(find app/build/outputs/apk/mobile/release -name "*.apk" | head -n 1)
           TV_APK=$(find app/build/outputs/apk/tv/release -name "*.apk" | head -n 1)
           mkdir -p dist
-          cp "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.0.apk
-          cp "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.0.apk
-          for F in dist/Pd-AnyFilm-v1.1.0.apk dist/Pd-AnyFilm-TV-v1.1.0.apk; do
+
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.1.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.1.apk
+
+          for F in dist/Pd-AnyFilm-v1.1.1.apk dist/Pd-AnyFilm-TV-v1.1.1.apk; do
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks keystore.jks \
+              --ks-key-alias pdanyfilm \
+              --ks-pass pass:pdanyfilmrelease \
+              --key-pass pass:pdanyfilmrelease \
+              --min-sdk-version 21 \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              "$F"
             echo "Verifying $F"
             "$BUILD_TOOLS/zipalign" -c -v 4 "$F" | tail -n 3
-            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$F"
-            "$BUILD_TOOLS/aapt2" dump badging "$F" | grep -E "package:|application-label:|launchable-activity:"
+            "$BUILD_TOOLS/apksigner" verify --min-sdk-version 21 --verbose --print-certs "$F"
+            "$BUILD_TOOLS/aapt2" dump badging "$F" | grep -E "package:|sdkVersion:|targetSdkVersion:|application-label:|launchable-activity:"
           done
 
       - name: Upload Artifacts
@@ -84,11 +96,11 @@ jobs:
           name: Pd-AnyFilm-Mobile-And-TV-APKs
           path: dist/*.apk
 
-      - name: Publish GitHub Release v1.1.0
+      - name: Publish GitHub Release v1.1.1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete v1.1.0 --yes 2>/dev/null || true
-          gh release create v1.1.0 dist/Pd-AnyFilm-v1.1.0.apk dist/Pd-AnyFilm-TV-v1.1.0.apk \
-            --title "Pd AnyFilm v1.1.0 (Mobile + Android TV)" \
-            --notes "Pd AnyFilm Mobile + Dedicated Android TV D-Pad Edition. Made by PD Bhai."
+          gh release delete v1.1.1 --yes 2>/dev/null || true
+          gh release create v1.1.1 dist/Pd-AnyFilm-v1.1.1.apk dist/Pd-AnyFilm-TV-v1.1.1.apk \
+            --title "Pd AnyFilm v1.1.1 (Universal TV + Mobile Fix)" \
+            --notes "Fixed Smart TV Parse Error: minSdk 21 (Android 5.0+) + explicit V1+V2+V3 signing for all Android TV boxes and Smart TVs."
