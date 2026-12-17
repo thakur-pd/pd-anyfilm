@@ -51,8 +51,12 @@ import com.example.ui.theme.TextSecondary
 
 fun isTvDevice(context: Context): Boolean {
     if (BuildConfig.IS_TV) return true
-    val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-    return uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    return try {
+        val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+        uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    } catch (_: Throwable) {
+        false
+    }
 }
 
 @Composable

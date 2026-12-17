@@ -33,43 +33,61 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        PdAnyFilmApplication.installCrashHandler(applicationContext)
         super.onCreate(savedInstanceState)
 
-        // Anti-tamper & Anti-Frida environment check
-        if (com.example.util.SecurityGuard.isFridaOrHookDetected()) {
-            finishAffinity()
-            return
+        // Anti-tamper & Anti-Frida check (skip on Smart TV builds where vendor/custom ROMs cause false exits)
+        if (!BuildConfig.IS_TV) {
+            val hookDetected = try {
+                com.example.util.SecurityGuard.isFridaOrHookDetected()
+            } catch (_: Throwable) {
+                false
+            }
+            if (hookDetected) {
+                finishAffinity()
+                return
+            }
         }
 
         if (BuildConfig.IS_TV) {
-            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            try {
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } catch (_: Throwable) {}
         }
 
-        AppNotificationHelper.ensureChannels(this)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !AppNotificationHelper.hasNotificationPermission(this)
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            val prefs = com.example.data.preferences.PreferencesManager(this)
-            if (!prefs.welcomeNotificationSent) {
-                AppNotificationHelper.showWelcomeNotification(this)
-                prefs.welcomeNotificationSent = true
-            }
-        }
-        
         try {
-            com.google.android.gms.cast.framework.CastContext.getSharedInstance(this)
-        } catch (e: Exception) {
-            e.printStackTrace()
+            AppNotificationHelper.ensureChannels(this)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !AppNotificationHelper.hasNotificationPermission(this)
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                val prefs = com.example.data.preferences.PreferencesManager(this)
+                if (!prefs.welcomeNotificationSent) {
+                    AppNotificationHelper.showWelcomeNotification(this)
+                    prefs.welcomeNotificationSent = true
+                }
+            }
+        } catch (_: Throwable) {}
+
+        if (!BuildConfig.IS_TV && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                com.google.android.gms.cast.framework.CastContext.getSharedInstance(this)
+            } catch (_: Throwable) {}
         }
-        
+
         // Initialize DNS-over-HTTPS before network/image clients
-        com.example.data.network.AppDohDns.init(applicationContext)
-        com.example.data.network.PikaShowNetworkClient.init(applicationContext)
+        try {
+            com.example.data.network.AppDohDns.init(applicationContext)
+        } catch (_: Throwable) {}
+        try {
+            com.example.data.network.PikaShowNetworkClient.init(applicationContext)
+        } catch (_: Throwable) {}
 
         // Pre-warm in-process MovieBox token router without opening any local proxy socket
-        MovieBoxLocalRouter.getInstance(applicationContext)
+        try {
+            MovieBoxLocalRouter.getInstance(applicationContext)
+        } catch (_: Throwable) {}
 
         val imageDispatcher = okhttp3.Dispatcher().apply {
             maxRequests = 128
@@ -106,21 +124,27 @@ class MainActivity : AppCompatActivity() {
             }
             .respectCacheHeaders(false) // Cache posters aggressively regardless of remote headers
             .crossfade(false) // Instant 0ms transition for zero display lag
-            .allowHardware(true) // Direct GPU rendering for fastest draw speed
+            .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) // Direct GPU bitmaps only on API 26+
             .allowRgb565(true) // Reduce memory footprint by 50% for 2x faster bitmap decode
             .build()
         coil.Coil.setImageLoader(imageLoader)
 
-        enableEdgeToEdge(
-            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.parseColor("#0D0D11"))
-        )
+        if (!BuildConfig.IS_TV) {
+            try {
+                enableEdgeToEdge(
+                    statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                    navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.parseColor("#0D0D11"))
+                )
+            } catch (_: Throwable) {}
+        }
         setContent {
             MyApplicationTheme {
                 MovieBoxApp(viewModel = viewModel)
             }
         }
-        viewModel.handleNotificationIntent(intent)
+        try {
+            viewModel.handleNotificationIntent(intent)
+        } catch (_: Throwable) {}
     }
 
     override fun onNewIntent(intent: Intent) {

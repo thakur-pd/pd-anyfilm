@@ -53,5 +53,7 @@
 -overloadaggressively
 -renamesourcefileattribute SourceFile
 
-# Protect SecurityGuard from being stripped
+# Protect Application, CrashReportActivity & SecurityGuard from being stripped
+-keep class com.example.PdAnyFilmApplication { *; }
+-keep class com.example.CrashReportActivity { *; }
 -keep class com.example.util.SecurityGuard { *; }

@@ -542,8 +542,10 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val history = repository.getAllHistoryDirect()
                 com.example.worker.RecommendationAndUpdateWorker.schedule(getApplication(), history)
-            } catch (_: Exception) {
-                com.example.worker.RecommendationAndUpdateWorker.schedule(getApplication())
+            } catch (_: Throwable) {
+                try {
+                    com.example.worker.RecommendationAndUpdateWorker.schedule(getApplication())
+                } catch (_: Throwable) {}
             }
         }
     }

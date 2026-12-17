@@ -78,30 +78,39 @@ object AppNotificationHelper {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun showWelcomeNotification(context: Context) {
-        if (!hasNotificationPermission(context)) return
-        ensureChannels(context)
-
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            WELCOME_NOTIFICATION_ID,
-            intent,
+    private fun pendingIntentFlags(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_RECOMMENDATIONS)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Welcome to Pd AnyFilm!")
-            .setContentText("Stream movies, anime, series & live TV for free — tap to start watching.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
+    fun showWelcomeNotification(context: Context) {
+        try {
+            if (!hasNotificationPermission(context)) return
+            ensureChannels(context)
 
-        NotificationManagerCompat.from(context).notify(WELCOME_NOTIFICATION_ID, builder.build())
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                WELCOME_NOTIFICATION_ID,
+                intent,
+                pendingIntentFlags()
+            )
+
+            val builder = NotificationCompat.Builder(context, CHANNEL_RECOMMENDATIONS)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Welcome to Pd AnyFilm!")
+                .setContentText("Stream movies, anime, series & live TV for free — tap to start watching.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_SOUND)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+
+            NotificationManagerCompat.from(context).notify(WELCOME_NOTIFICATION_ID, builder.build())
+        } catch (_: Throwable) {}
     }
 
     fun showAppUpdateNotification(
@@ -109,41 +118,43 @@ object AppNotificationHelper {
         versionName: String,
         changelog: String
     ) {
-        if (!hasNotificationPermission(context)) return
-        ensureChannels(context)
+        try {
+            if (!hasNotificationPermission(context)) return
+            ensureChannels(context)
 
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_OPEN_UPDATE, true)
-        }
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(EXTRA_OPEN_UPDATE, true)
+            }
 
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            UPDATE_NOTIFICATION_ID,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val summary = changelog
-            .lineSequence()
-            .map { it.trim() }
-            .firstOrNull { it.isNotEmpty() }
-            ?: "Tap to download and install the latest version."
-
-        val builder = NotificationCompat.Builder(context, CHANNEL_UPDATES)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Pd AnyFilm v$versionName")
-            .setContentText(summary)
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText(changelog.ifBlank { summary })
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                UPDATE_NOTIFICATION_ID,
+                intent,
+                pendingIntentFlags()
             )
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
 
-        NotificationManagerCompat.from(context).notify(UPDATE_NOTIFICATION_ID, builder.build())
+            val summary = changelog
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotEmpty() }
+                ?: "Tap to download and install the latest version."
+
+            val builder = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Pd AnyFilm v$versionName")
+                .setContentText(summary)
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .bigText(changelog.ifBlank { summary })
+                )
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_SOUND)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+
+            NotificationManagerCompat.from(context).notify(UPDATE_NOTIFICATION_ID, builder.build())
+        } catch (_: Throwable) {}
     }
 
     fun showNewReleaseNotification(
@@ -155,54 +166,56 @@ object AppNotificationHelper {
         isTvShow: Boolean,
         provider: String
     ) {
-        if (!hasNotificationPermission(context)) return
-        ensureChannels(context)
+        try {
+            if (!hasNotificationPermission(context)) return
+            ensureChannels(context)
 
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_SUBJECT_ID, subjectId)
-            putExtra(EXTRA_SUBJECT_NAME, title)
-            putExtra(EXTRA_SUBJECT_POSTER, posterUrl)
-            putExtra(EXTRA_SUBJECT_IS_TV, isTvShow)
-            putExtra(EXTRA_SUBJECT_PROVIDER, provider)
-        }
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(EXTRA_SUBJECT_ID, subjectId)
+                putExtra(EXTRA_SUBJECT_NAME, title)
+                putExtra(EXTRA_SUBJECT_POSTER, posterUrl)
+                putExtra(EXTRA_SUBJECT_IS_TV, isTvShow)
+                putExtra(EXTRA_SUBJECT_PROVIDER, provider)
+            }
 
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            RECOMMENDATION_NOTIFICATION_ID,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val posterBitmap = fetchPosterBitmap(posterUrl)
-        val typeLabel = if (isTvShow) "Series / Anime" else "Movie"
-
-        val builder = NotificationCompat.Builder(context, CHANNEL_RECOMMENDATIONS)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Now Available: $title")
-            .setContentText(subtitle.ifBlank { "New $typeLabel matching your taste — tap to watch" })
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-
-        if (posterBitmap != null) {
-            builder
-                .setLargeIcon(posterBitmap)
-                .setStyle(
-                    NotificationCompat.BigPictureStyle()
-                        .bigPicture(posterBitmap)
-                        .bigLargeIcon(null as Bitmap?)
-                        .setSummaryText(subtitle.ifBlank { "Available now • Tap to watch" })
-                )
-        } else {
-            builder.setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText(subtitle.ifBlank { "New $typeLabel matching your taste is now available to stream." })
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                RECOMMENDATION_NOTIFICATION_ID,
+                intent,
+                pendingIntentFlags()
             )
-        }
 
-        NotificationManagerCompat.from(context).notify(RECOMMENDATION_NOTIFICATION_ID, builder.build())
+            val posterBitmap = fetchPosterBitmap(posterUrl)
+            val typeLabel = if (isTvShow) "Series / Anime" else "Movie"
+
+            val builder = NotificationCompat.Builder(context, CHANNEL_RECOMMENDATIONS)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Now Available: $title")
+                .setContentText(subtitle.ifBlank { "New $typeLabel matching your taste — tap to watch" })
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_SOUND)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+
+            if (posterBitmap != null) {
+                builder
+                    .setLargeIcon(posterBitmap)
+                    .setStyle(
+                        NotificationCompat.BigPictureStyle()
+                            .bigPicture(posterBitmap)
+                            .bigLargeIcon(null as Bitmap?)
+                            .setSummaryText(subtitle.ifBlank { "Available now • Tap to watch" })
+                    )
+            } else {
+                builder.setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .bigText(subtitle.ifBlank { "New $typeLabel matching your taste is now available to stream." })
+                )
+            }
+
+            NotificationManagerCompat.from(context).notify(RECOMMENDATION_NOTIFICATION_ID, builder.build())
+        } catch (_: Throwable) {}
     }
 
     private fun fetchPosterBitmap(url: String): Bitmap? {

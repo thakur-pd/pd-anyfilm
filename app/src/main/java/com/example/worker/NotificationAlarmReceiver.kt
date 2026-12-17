@@ -39,7 +39,11 @@ class NotificationAlarmReceiver : BroadcastReceiver() {
                 val intent = Intent(context.applicationContext, NotificationAlarmReceiver::class.java).apply {
                     action = ACTION_CHECK_NOTIFICATIONS
                 }
-                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                }
                 val pendingIntent = PendingIntent.getBroadcast(
                     context.applicationContext,
                     REQUEST_CODE,
