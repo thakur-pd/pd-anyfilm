@@ -70,10 +70,10 @@ jobs:
           TV_APK=$(find app/build/outputs/apk/tv/release -name "*.apk" | head -n 1)
           mkdir -p dist
 
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.6.apk
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.6.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.7.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.7.apk
 
-          for F in dist/Pd-AnyFilm-v1.1.6.apk dist/Pd-AnyFilm-TV-v1.1.6.apk; do
+          for F in dist/Pd-AnyFilm-v1.1.7.apk dist/Pd-AnyFilm-TV-v1.1.7.apk; do
             "$BUILD_TOOLS/apksigner" sign \
               --ks keystore.jks \
               --ks-key-alias pdanyfilm \
@@ -96,11 +96,11 @@ jobs:
           name: Pd-AnyFilm-Mobile-And-TV-APKs
           path: dist/*.apk
 
-      - name: Publish GitHub Release v1.1.6
+      - name: Publish GitHub Release v1.1.7
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete v1.1.6 --yes 2>/dev/null || true
-          gh release create v1.1.6 dist/Pd-AnyFilm-v1.1.6.apk dist/Pd-AnyFilm-TV-v1.1.6.apk \
-            --title "Pd AnyFilm v1.1.6 (Low-RAM Smart TV OOM & Finalizer Crash Fix)" \
-            --notes "Enabled largeHeap=true, capped Coil MemoryCache to 10% weak-refs + 40MB DiskCache + 10 concurrent image requests on TV/low-RAM devices, downsized TV poster/backdrop decodes, trimmed background preloading on TV, added onTrimMemory cache clear, and ignored transient FinalizerWatchdogDaemon timeouts."
+          gh release delete v1.1.7 --yes 2>/dev/null || true
+          gh release create v1.1.7 dist/Pd-AnyFilm-v1.1.7.apk dist/Pd-AnyFilm-TV-v1.1.7.apk \
+            --title "Pd AnyFilm v1.1.7 (Fix StreamResetException Lty3 crash & DEX shrink for Android 5.1.1 TV)" \
+            --notes "Removed -repackageclasses/-overloadaggressively and unused wildcard ProGuard keeps to slash DEX size and eliminate StreamResetException DefineClass failure on Android 5.1.1 ART; guarded PlayerScreen Cast calls on TV; forced HTTP/1.1 for low-RAM TV image pipeline; disabled 60fps shimmer on TV."

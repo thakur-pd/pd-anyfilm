@@ -46,6 +46,9 @@ import android.widget.Toast
 import androidx.compose.ui.text.style.TextAlign
 
 fun Modifier.shimmerEffect(): Modifier = composed {
+    if (com.example.BuildConfig.IS_TV) {
+        return@composed background(Color(0xFF1E1E22))
+    }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val transition = rememberInfiniteTransition(label = "shimmer")
     val startOffsetX by transition.animateFloat(

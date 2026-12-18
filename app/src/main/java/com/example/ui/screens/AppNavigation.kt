@@ -1185,6 +1185,9 @@ fun MainContent(viewModel: MovieViewModel) {
 }
 
 fun Modifier.shimmerEffect(): Modifier = composed {
+    if (com.example.BuildConfig.IS_TV) {
+        return@composed background(Color(0xFF1E1E22))
+    }
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val transition = rememberInfiniteTransition(label = "shimmer")
     val startOffsetX by transition.animateFloat(

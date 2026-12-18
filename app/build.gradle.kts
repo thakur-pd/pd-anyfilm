@@ -18,8 +18,8 @@ android {
     applicationId = "com.pd.anyfilm"
     minSdk = 21
     targetSdk = 36
-    versionCode = 8
-    versionName = "1.1.6"
+    versionCode = 9
+    versionName = "1.1.7"
   }
 
   packaging {

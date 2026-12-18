@@ -371,15 +371,22 @@ fun PlayerScreen(viewModel: MovieViewModel) {
     var isCastConnected by remember { mutableStateOf(false) }
     var castButtonRef by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
     val castContext = remember {
-        try {
-            com.google.android.gms.cast.framework.CastContext.getSharedInstance(context)
-        } catch (_: Exception) {
+        if (com.example.BuildConfig.IS_TV || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) {
             null
+        } else {
+            try {
+                com.google.android.gms.cast.framework.CastContext.getSharedInstance(context)
+            } catch (_: Throwable) {
+                null
+            }
         }
     }
 
     DisposableEffect(castContext, streamUrl) {
-        val sessionManager = castContext?.sessionManager
+        if (castContext == null) {
+            return@DisposableEffect onDispose {}
+        }
+        val sessionManager = castContext.sessionManager
         val castListener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
             override fun onSessionStarted(session: com.google.android.gms.cast.framework.CastSession, sessionId: String) {
                 isCastConnected = true
@@ -961,17 +968,21 @@ fun PlayerScreen(viewModel: MovieViewModel) {
             .background(Color.Black)
     ) {
         // Invisible MediaRouteButton bridge for native Android Cast dialog triggering
-        AndroidView(
-            factory = { ctx ->
-                val themeCtx = android.view.ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat)
-                androidx.mediarouter.app.MediaRouteButton(themeCtx).apply {
-                    com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(themeCtx, this)
-                    castButtonRef = this
-                    alpha = 0f
-                }
-            },
-            modifier = Modifier.size(1.dp)
-        )
+        if (castContext != null) {
+            AndroidView(
+                factory = { ctx ->
+                    val themeCtx = android.view.ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat)
+                    androidx.mediarouter.app.MediaRouteButton(themeCtx).apply {
+                        try {
+                            com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(themeCtx, this)
+                        } catch (_: Throwable) {}
+                        castButtonRef = this
+                        alpha = 0f
+                    }
+                },
+                modifier = Modifier.size(1.dp)
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -3825,17 +3836,21 @@ fun PlayerScreen(viewModel: MovieViewModel) {
                                         Icon(Icons.Filled.Tv, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                         Spacer(modifier = Modifier.width(16.dp))
                                         Text("Cast to TV", color = Color.White, fontSize = 14.sp)
-                                        AndroidView(
-                                            factory = { ctx ->
-                                                val themeCtx = android.view.ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat)
-                                                androidx.mediarouter.app.MediaRouteButton(themeCtx).apply {
-                                                    com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(themeCtx, this)
-                                                    castButton2 = this
-                                                    alpha = 0f
-                                                }
-                                            },
-                                            modifier = Modifier.size(1.dp)
-                                        )
+                                        if (castContext != null) {
+                                            AndroidView(
+                                                factory = { ctx ->
+                                                    val themeCtx = android.view.ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat)
+                                                    androidx.mediarouter.app.MediaRouteButton(themeCtx).apply {
+                                                        try {
+                                                            com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(themeCtx, this)
+                                                        } catch (_: Throwable) {}
+                                                        castButton2 = this
+                                                        alpha = 0f
+                                                    }
+                                                },
+                                                modifier = Modifier.size(1.dp)
+                                            )
+                                        }
                                     }
                                     Text(
                                         text = if (isCastConnected) "Connected (Playing on TV)" else "Not connected",

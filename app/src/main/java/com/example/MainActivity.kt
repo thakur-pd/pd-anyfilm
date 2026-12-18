@@ -115,6 +115,11 @@ class MainActivity : AppCompatActivity() {
                     okhttp3.ConnectionPool(connectionPoolSize, keepAliveMinutes, java.util.concurrent.TimeUnit.MINUTES)
                 )
             )
+            .apply {
+                if (BuildConfig.IS_TV || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+                    protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+                }
+            }
             .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
