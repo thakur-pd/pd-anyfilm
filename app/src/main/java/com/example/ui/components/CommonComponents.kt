@@ -237,8 +237,12 @@ fun MovieGridItem(
                 com.example.util.ImageOptimizer.parseAverageHue(movie.averageHue)
             }
             val placeholderPainter = androidx.compose.runtime.remember(movie.blurHash, placeholderColor) {
-                com.example.util.ImageOptimizer.getBlurHashPainter(movie.blurHash, 20, 20)
-                    ?: androidx.compose.ui.graphics.painter.ColorPainter(placeholderColor)
+                if (com.example.BuildConfig.IS_TV) {
+                    androidx.compose.ui.graphics.painter.ColorPainter(placeholderColor)
+                } else {
+                    com.example.util.ImageOptimizer.getBlurHashPainter(movie.blurHash, 20, 20)
+                        ?: androidx.compose.ui.graphics.painter.ColorPainter(placeholderColor)
+                }
             }
 
             AsyncImage(
@@ -247,8 +251,8 @@ fun MovieGridItem(
                     .memoryCacheKey(optimalPosterUrl)
                     .diskCacheKey(optimalPosterUrl)
                     .size(
-                        width = if (com.example.BuildConfig.IS_TV) 240 else 330,
-                        height = if (com.example.BuildConfig.IS_TV) 340 else 480
+                        width = if (com.example.BuildConfig.IS_TV) 160 else 330,
+                        height = if (com.example.BuildConfig.IS_TV) 230 else 480
                     )
                     .precision(coil.size.Precision.INEXACT)
                     .allowRgb565(true)

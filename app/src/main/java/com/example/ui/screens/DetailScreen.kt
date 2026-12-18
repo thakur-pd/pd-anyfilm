@@ -105,8 +105,12 @@ fun DetailScreen(viewModel: MovieViewModel) {
                         com.example.util.ImageOptimizer.parseAverageHue(subject.averageHue)
                     }
                     val placeholderPainter = androidx.compose.runtime.remember(subject.blurHash, ambientColor) {
-                        com.example.util.ImageOptimizer.getBlurHashPainter(subject.blurHash, 30, 20)
-                            ?: androidx.compose.ui.graphics.painter.ColorPainter(ambientColor)
+                        if (com.example.BuildConfig.IS_TV) {
+                            androidx.compose.ui.graphics.painter.ColorPainter(ambientColor)
+                        } else {
+                            com.example.util.ImageOptimizer.getBlurHashPainter(subject.blurHash, 30, 20)
+                                ?: androidx.compose.ui.graphics.painter.ColorPainter(ambientColor)
+                        }
                     }
 
                     AsyncImage(
@@ -116,7 +120,7 @@ fun DetailScreen(viewModel: MovieViewModel) {
                             .diskCacheKey(optimalBackdropUrl)
                             .apply {
                                 if (com.example.BuildConfig.IS_TV) {
-                                    size(960, 540)
+                                    size(640, 360)
                                     precision(coil.size.Precision.INEXACT)
                                     allowRgb565(true)
                                 } else {

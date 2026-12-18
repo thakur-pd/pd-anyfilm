@@ -99,12 +99,12 @@ class MainActivity : AppCompatActivity() {
             ((activityManager?.memoryClass ?: 256) <= 128)
 
         val imageDispatcher = okhttp3.Dispatcher().apply {
-            maxRequests = if (isLowRamDevice) 10 else 128
-            maxRequestsPerHost = if (isLowRamDevice) 4 else 48
+            maxRequests = if (isLowRamDevice) 6 else 128
+            maxRequestsPerHost = if (isLowRamDevice) 2 else 48
         }
 
-        val connectionPoolSize = if (isLowRamDevice) 8 else 64
-        val keepAliveMinutes = if (isLowRamDevice) 2L else 15L
+        val connectionPoolSize = if (isLowRamDevice) 4 else 64
+        val keepAliveMinutes = if (isLowRamDevice) 1L else 15L
 
         // Dedicated OkHttpClient for image/poster loading (bounded concurrency on TV/low-RAM devices)
         val imageOkHttpClient = okhttp3.OkHttpClient.Builder()
@@ -132,16 +132,22 @@ class MainActivity : AppCompatActivity() {
             }
             .okHttpClient(imageOkHttpClient)
             .memoryCache {
-                coil.memory.MemoryCache.Builder(applicationContext)
-                    .maxSizePercent(if (isLowRamDevice) 0.10 else 0.35)
-                    .strongReferencesEnabled(!isLowRamDevice)
-                    .weakReferencesEnabled(true)
-                    .build()
+                coil.memory.MemoryCache.Builder(applicationContext).apply {
+                    if (isLowRamDevice) {
+                        maxSizeBytes(8 * 1024 * 1024) // Strict 8MB cap on 512MB/1GB Smart TVs to avoid LMK SIGKILL
+                        strongReferencesEnabled(false)
+                        weakReferencesEnabled(false)
+                    } else {
+                        maxSizePercent(0.35)
+                        strongReferencesEnabled(true)
+                        weakReferencesEnabled(true)
+                    }
+                }.build()
             }
             .diskCache {
                 coil.disk.DiskCache.Builder()
                     .directory(applicationContext.cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(if (isLowRamDevice) 40L * 1024 * 1024 else 250L * 1024 * 1024)
+                    .maxSizeBytes(if (isLowRamDevice) 20L * 1024 * 1024 else 250L * 1024 * 1024)
                     .build()
             }
             .respectCacheHeaders(false) // Cache posters aggressively regardless of remote headers

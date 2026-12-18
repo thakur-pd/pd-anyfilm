@@ -167,8 +167,12 @@ fun HomeScreen(viewModel: MovieViewModel) {
                                     com.example.util.ImageOptimizer.parseAverageHue(heroMovie.averageHue)
                                 }
                                 val heroPlaceholder = androidx.compose.runtime.remember(heroMovie.blurHash, heroAmbient) {
-                                    com.example.util.ImageOptimizer.getBlurHashPainter(heroMovie.blurHash, 30, 20)
-                                        ?: androidx.compose.ui.graphics.painter.ColorPainter(heroAmbient)
+                                    if (com.example.BuildConfig.IS_TV) {
+                                        androidx.compose.ui.graphics.painter.ColorPainter(heroAmbient)
+                                    } else {
+                                        com.example.util.ImageOptimizer.getBlurHashPainter(heroMovie.blurHash, 30, 20)
+                                            ?: androidx.compose.ui.graphics.painter.ColorPainter(heroAmbient)
+                                    }
                                 }
 
                                 AsyncImage(
@@ -176,7 +180,7 @@ fun HomeScreen(viewModel: MovieViewModel) {
                                         .data(optimalHeroUrl)
                                         .apply {
                                             if (com.example.BuildConfig.IS_TV) {
-                                                size(960, 540)
+                                                size(640, 360)
                                                 precision(coil.size.Precision.INEXACT)
                                                 allowRgb565(true)
                                             } else {
