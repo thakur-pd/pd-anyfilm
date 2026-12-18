@@ -70,10 +70,10 @@ jobs:
           TV_APK=$(find app/build/outputs/apk/tv/release -name "*.apk" | head -n 1)
           mkdir -p dist
 
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.8.apk
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.8.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$MOBILE_APK" dist/Pd-AnyFilm-v1.1.9.apk
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$TV_APK" dist/Pd-AnyFilm-TV-v1.1.9.apk
 
-          for F in dist/Pd-AnyFilm-v1.1.8.apk dist/Pd-AnyFilm-TV-v1.1.8.apk; do
+          for F in dist/Pd-AnyFilm-v1.1.9.apk dist/Pd-AnyFilm-TV-v1.1.9.apk; do
             "$BUILD_TOOLS/apksigner" sign \
               --ks keystore.jks \
               --ks-key-alias pdanyfilm \
@@ -96,11 +96,11 @@ jobs:
           name: Pd-AnyFilm-Mobile-And-TV-APKs
           path: dist/*.apk
 
-      - name: Publish GitHub Release v1.1.8
+      - name: Publish GitHub Release v1.1.9
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete v1.1.8 --yes 2>/dev/null || true
-          gh release create v1.1.8 dist/Pd-AnyFilm-v1.1.8.apk dist/Pd-AnyFilm-TV-v1.1.8.apk \
-            --title "Pd AnyFilm v1.1.8 (512MB RAM Smart TV LMK Ultra-Low Memory Mode)" \
-            --notes "Capped TV Coil MemoryCache to 8MB (20MB DiskCache, 6 concurrent image requests), downsized TV card/hero bitmaps to 160x230 and 640x360 RGB_565, and disabled BlurHash bitmap allocation on TV to prevent Linux LMK kills on 512MB RAM Wisdom Share TVs."
+          gh release delete v1.1.9 --yes 2>/dev/null || true
+          gh release create v1.1.9 dist/Pd-AnyFilm-v1.1.9.apk dist/Pd-AnyFilm-TV-v1.1.9.apk \
+            --title "Pd AnyFilm v1.1.9 (Fix Player isInPictureInPictureMode API 24 crash + Ultra-Low RAM TV)" \
+            --notes "Guarded Activity.isInPictureInPictureMode with SDK_INT >= N (API 24) in PlayerScreen (online + offline) to fix NoSuchMethodError on Android 5.x/6.x TVs, plus all v1.1.8 512MB RAM LMK memory optimizations."

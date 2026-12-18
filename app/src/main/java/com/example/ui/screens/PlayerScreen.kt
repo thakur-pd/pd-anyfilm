@@ -960,7 +960,11 @@ fun PlayerScreen(viewModel: MovieViewModel) {
     }
 
     val activity = context as? android.app.Activity
-    val isInPip = activity?.isInPictureInPictureMode ?: false
+    val isInPip = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+        activity?.isInPictureInPictureMode ?: false
+    } else {
+        false
+    }
 
     Box(
         modifier = Modifier
@@ -4412,7 +4416,11 @@ fun OfflinePlayerScreen(
     val offlineConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
     val isOfflineFullscreen = offlineConfiguration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val offlineActivity = context as? android.app.Activity
-    val isOfflineInPip = offlineActivity?.isInPictureInPictureMode ?: false
+    val isOfflineInPip = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+        offlineActivity?.isInPictureInPictureMode ?: false
+    } else {
+        false
+    }
 
     BackHandler {
         if (activeOfflineSheet != null) {
