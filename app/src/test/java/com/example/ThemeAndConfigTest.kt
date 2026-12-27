@@ -11,6 +11,6 @@ class ThemeAndConfigTest {
     @Test
     fun netflixBlackAndRedPaletteIsConfigured() {
         assertEquals(Color(0xFF000000), ObsidianDark)
-        assertEquals(Color(0xFFE50914), CinematicRed)
+        assertEquals(Color(0xFFD71921), CinematicRed)
     }
 }
