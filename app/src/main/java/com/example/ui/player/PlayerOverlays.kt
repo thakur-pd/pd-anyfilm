@@ -290,9 +290,9 @@ fun VideoProgressBar(
     onSeekingChanged: ((Boolean, Long, Float) -> Unit)? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    activeColor: Color = Color(0xFFE50914),
+    activeColor: Color = Color(0xFFD71921),
     inactiveColor: Color = Color.White.copy(alpha = 0.35f),
-    thumbColor: Color = Color(0xFFE50914)
+    thumbColor: Color = Color(0xFFD71921)
 ) {
     val totalMs = maxOf(1L, durationMs)
     var isDragging by remember { mutableStateOf(false) }
